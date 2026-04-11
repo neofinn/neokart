@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Retail ERP Cloud{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="site-header">
+        <div>
+          <p class="eyebrow">Cloud ERP + Marketplace</p>
+          <a class="brand" href="{{ url_for('dashboard') }}">{{ store.name if store else 'Retail ERP' }}</a>
+          <p class="tagline">{{ store.marketplace_tagline if store else 'Run stock, billing, and publishing from one place.' }}</p>
+        </div>
+        <nav class="nav-links">
+          <a href="{{ url_for('dashboard') }}">Dashboard</a>
+          <a href="{{ url_for('products') }}">Inventory</a>
+          <a href="{{ url_for('customers') }}">Customers</a>
+          <a href="{{ url_for('new_invoice') }}">Bills</a>
+          <a href="{{ url_for('checkout_queue') }}">Cashier Queue</a>
+          {% if store %}
+            <a href="{{ url_for('self_checkout', slug=store.slug) }}">Self Checkout</a>
+            <a href="{{ url_for('storefront', slug=store.slug) }}">Marketplace</a>
+          {% endif %}
+        </nav>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for category, message in messages %}
+              <article class="flash {{ category }}">{{ message }}</article>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="page-content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </body>
+</html>

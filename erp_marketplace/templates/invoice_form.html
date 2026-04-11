@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Generate Bill | Retail ERP{% endblock %}
+
+{% block content %}
+  <section class="split-layout invoice-layout">
+    <article class="panel form-panel wide">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Billing Engine</p>
+          <h1>Create a Customer Bill</h1>
+        </div>
+      </div>
+
+      <form class="stacked-form" method="post" id="invoice-builder" data-tax-rate="{{ store.tax_rate if store else 0.08 }}">
+        <div class="field-grid two">
+          <label>
+            <span>Customer</span>
+            <select name="customer_id">
+              {% for customer in customers %}
+                <option value="{{ customer.id }}">{{ customer.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            <span>Payment method</span>
+            <select name="payment_method">
+              <option value="cash">Cash</option>
+              <option value="card">Card</option>
+              <option value="upi">UPI</option>
+              <option value="credit">Credit</option>
+            </select>
+          </label>
+        </div>
+
+        <label>
+          <span>Notes</span>
+          <textarea name="notes" rows="2" placeholder="Optional internal note or delivery instruction"></textarea>
+        </label>
+
+        <div class="invoice-lines">
+          <div class="invoice-lines-header">
+            <h2>Line Items</h2>
+            <button class="button ghost" type="button" id="add-line-item">Add line</button>
+          </div>
+          <div id="invoice-lines"></div>
+          <template id="invoice-row-template">
+            <div class="invoice-row">
+              <label>
+                <span>Product</span>
+                <select name="product_id" class="product-select">
+                  <option value="">Choose a product</option>
+                  {% for product in products %}
+                    <option
+                      value="{{ product.id }}"
+                      data-price-cents="{{ product.price_cents }}"
+                      data-stock="{{ product.stock_quantity }}"
+                      data-sku="{{ product.sku }}"
+                    >
+                      {{ product.name }} ({{ product.sku }})
+                    </option>
+                  {% endfor %}
+                </select>
+              </label>
+              <label>
+                <span>Qty</span>
+                <input name="quantity" type="number" min="1" value="1" class="quantity-input">
+              </label>
+              <div class="line-summary">
+                <span class="stock-hint">Stock: 0</span>
+                <strong class="line-total">$0.00</strong>
+              </div>
+              <button class="button subtle remove-line" type="button">Remove</button>
+            </div>
+          </template>
+        </div>
+
+        <button class="button primary" type="submit">Generate bill and deduct stock</button>
+      </form>
+    </article>
+
+    <aside class="panel invoice-summary-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Live Totals</p>
+          <h2>Bill Preview</h2>
+        </div>
+      </div>
+      <div class="summary-list">
+        <div><span>Subtotal</span><strong id="preview-subtotal">$0.00</strong></div>
+        <div><span>Estimated tax</span><strong id="preview-tax">$0.00</strong></div>
+        <div class="summary-total"><span>Total</span><strong id="preview-total">$0.00</strong></div>
+      </div>
+      <p class="helper-text">Creating a bill automatically reduces inventory for each line item.</p>
+    </aside>
+  </section>
+{% endblock %}
+

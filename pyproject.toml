@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "retail-erp-mvp"
+version = "0.1.0"
+description = "Retail ERP MVP with inventory, billing, storefront sync, and QR self-checkout"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+  "Flask==3.1.3",
+  "qrcode==8.2",
+]
+
+[tool.setuptools]
+packages = ["erp_marketplace"]
+
+[tool.setuptools.package-data]
+erp_marketplace = [
+  "templates/*.html",
+  "static/*.css",
+  "static/*.js",
+]

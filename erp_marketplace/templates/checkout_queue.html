@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}Cashier Queue | Retail ERP{% endblock %}
+
+{% block content %}
+  <section class="hero-panel">
+    <div>
+      <p class="eyebrow">Cashier Counter</p>
+      <h1>Scan customer token and complete payment.</h1>
+      <p class="hero-copy">
+        Tokens are created from the self-checkout web app. Scan or type token code below to open the order and finalize billing.
+      </p>
+    </div>
+    <div class="sync-card">
+      <p class="sync-label">Token Scanner</p>
+      <form class="stacked-form" method="post" action="{{ url_for('checkout_queue_find') }}">
+        <label>
+          <span>Token code</span>
+          <input name="token_code" value="{{ token_query }}" placeholder="Q-000001" autofocus>
+        </label>
+        <button class="button primary" type="submit">Load token</button>
+      </form>
+      {% if store %}
+        <p class="helper-text">Customer app: <a href="{{ url_for('self_checkout', slug=store.slug) }}" target="_blank" rel="noopener">{{ url_for('self_checkout', slug=store.slug, _external=True) }}</a></p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="split-layout queue-layout">
+    <article class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Pending Queue</p>
+          <h2>Waiting Tokens</h2>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th>Customer</th>
+              <th>Units</th>
+              <th>Total</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for session in queue %}
+              <tr>
+                <td><a href="{{ url_for('checkout_queue', token=session.token_code) }}">{{ session.token_code }}</a></td>
+                <td>{{ session.customer_name }}</td>
+                <td>{{ session.unit_count }}</td>
+                <td>{{ session.total_cents|money }}</td>
+                <td>{{ session.created_at|datetime }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="5" class="empty-state">No pending customer tokens.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Token Detail</p>
+          <h2>{% if focused_session %}{{ focused_session.token_code }}{% else %}Select Token{% endif %}</h2>
+        </div>
+      </div>
+
+      {% if focused_session %}
+        <div class="summary-list summary-inline">
+          <div><span>Customer</span><strong>{{ focused_session.customer_name }}</strong></div>
+          <div><span>Status</span><strong>{{ focused_session.status|upper }}</strong></div>
+          <div><span>Total</span><strong>{{ focused_session.total_cents|money }}</strong></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Item</th>
+                <th>Qty</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in focused_items %}
+                <tr>
+                  <td>{{ item.sku }}</td>
+                  <td>{{ item.description }}</td>
+                  <td>{{ item.quantity }}</td>
+                  <td>{{ item.line_total_cents|money }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <form class="stacked-form" method="post" action="{{ url_for('checkout_queue_pay', token_code=focused_session.token_code) }}">
+          <div class="field-grid two">
+            <label>
+              <span>Payment method</span>
+              <select name="payment_method">
+                <option value="cash">Cash</option>
+                <option value="card">Card</option>
+                <option value="upi">UPI</option>
+                <option value="credit">Credit</option>
+              </select>
+            </label>
+            <label>
+              <span>Cashier note</span>
+              <input name="cashier_notes" placeholder="Optional note">
+            </label>
+          </div>
+          <button class="button primary" type="submit">Confirm payment and clear queue</button>
+        </form>
+      {% else %}
+        <p class="helper-text">Scan a customer token QR or enter the token code to load an order.</p>
+      {% endif %}
+    </article>
+  </section>
+{% endblock %}

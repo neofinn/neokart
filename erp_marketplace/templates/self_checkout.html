@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ storefront.name }} Self Checkout</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body class="storefront-body">
+    <section class="storefront-hero">
+      <div class="storefront-copy">
+        <p class="eyebrow">Walk-In Self Checkout</p>
+        <h1>{{ storefront.name }}</h1>
+        <p class="hero-copy">
+          Add products to your cart and generate a payment token. Show your token QR at the cashier counter for final payment.
+        </p>
+      </div>
+      <a class="button ghost" href="{{ url_for('dashboard') }}">Back to ERP</a>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <section class="flash-stack">
+          {% for category, message in messages %}
+            <article class="flash {{ category }}">{{ message }}</article>
+          {% endfor %}
+        </section>
+      {% endif %}
+    {% endwith %}
+
+    <section class="split-layout checkout-customer-layout">
+      <article class="panel form-panel wide">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Customer Cart</p>
+            <h2>Build Your Cart</h2>
+          </div>
+        </div>
+
+        <form
+          class="stacked-form"
+          method="post"
+          action="{{ url_for('create_self_checkout_token', slug=storefront.slug) }}"
+          id="customer-checkout-builder"
+          data-tax-rate="{{ storefront.tax_rate }}"
+        >
+          <div class="field-grid two">
+            <label>
+              <span>Name</span>
+              <input name="customer_name" placeholder="Walk-in Customer" value="Walk-in Customer">
+            </label>
+            <label>
+              <span>Phone (optional)</span>
+              <input name="customer_phone" placeholder="+1 555 000 0000">
+            </label>
+          </div>
+
+          <label>
+            <span>Order note (optional)</span>
+            <textarea name="notes" rows="2" placeholder="Delivery note or special request"></textarea>
+          </label>
+
+          <div class="scan-strip">
+            <label>
+              <span>Scanner Input (SKU)</span>
+              <input id="sku-scanner" placeholder="Scan barcode or type SKU and press Enter">
+            </label>
+            <p class="helper-text" id="scanner-message">Tip: barcode scanners that type keyboard input work here.</p>
+          </div>
+
+          <div class="invoice-lines">
+            <div class="invoice-lines-header">
+              <h2>Items</h2>
+              <button class="button ghost" type="button" id="add-customer-line-item">Add item</button>
+            </div>
+            <div id="customer-lines"></div>
+            <template id="customer-row-template">
+              <div class="invoice-row">
+                <label>
+                  <span>Product</span>
+                  <select name="product_id" class="product-select">
+                    <option value="">Choose a product</option>
+                    {% for product in products %}
+                      <option
+                        value="{{ product.id }}"
+                        data-price-cents="{{ product.price_cents }}"
+                        data-stock="{{ product.stock_quantity }}"
+                        data-sku="{{ product.sku }}"
+                      >
+                        {{ product.name }} ({{ product.sku }})
+                      </option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label>
+                  <span>Qty</span>
+                  <input name="quantity" type="number" min="1" value="1" class="quantity-input">
+                </label>
+                <div class="line-summary">
+                  <span class="stock-hint">Stock: 0</span>
+                  <strong class="line-total">$0.00</strong>
+                </div>
+                <button class="button subtle remove-line" type="button">Remove</button>
+              </div>
+            </template>
+          </div>
+
+          <div class="summary-list summary-inline">
+            <div><span>Subtotal</span><strong id="customer-subtotal">$0.00</strong></div>
+            <div><span>Tax</span><strong id="customer-tax">$0.00</strong></div>
+            <div class="summary-total"><span>Total</span><strong id="customer-total">$0.00</strong></div>
+          </div>
+
+          <button class="button primary" type="submit">Generate Payment Token</button>
+        </form>
+      </article>
+
+      <aside class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">How It Works</p>
+            <h2>Customer to Cashier</h2>
+          </div>
+        </div>
+        <ol class="step-list">
+          <li>Add products using scanner input or product dropdown.</li>
+          <li>Generate the token QR from this page.</li>
+          <li>Show the token to cashier for scan and payment completion.</li>
+          <li>Cashier finalizes payment and the queue clears automatically.</li>
+        </ol>
+      </aside>
+    </section>
+
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </body>
+</html>
