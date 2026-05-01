@@ -205,6 +205,187 @@ function setupTokenStatusPolling() {
   }, 5000);
 }
 
+function setupMarketplaceSearch() {
+  const searchInput = document.querySelector("#marketplace-store-search");
+  const cards = document.querySelectorAll(".storefront-discovery-card");
+  if (!searchInput || cards.length === 0) {
+    return;
+  }
+
+  const applyFilter = () => {
+    const query = searchInput.value.trim().toLowerCase();
+    cards.forEach((card) => {
+      const haystack = String(card.dataset.search || "").toLowerCase();
+      card.hidden = Boolean(query) && !haystack.includes(query);
+    });
+  };
+
+  searchInput.addEventListener("input", applyFilter);
+}
+
+function setupMarketplaceCart() {
+  const form = document.querySelector("#marketplace-cart-form");
+  if (!form) {
+    return;
+  }
+
+  const cart = new Map();
+  const linesNode = document.querySelector("#marketplace-cart-lines");
+  const emptyNode = document.querySelector("#marketplace-cart-empty");
+  const hiddenFieldsNode = document.querySelector("#marketplace-cart-hidden-fields");
+  const countNode = document.querySelector("#marketplace-cart-count");
+  const subtotalNode = document.querySelector("#marketplace-cart-subtotal");
+  const taxNode = document.querySelector("#marketplace-cart-tax");
+  const totalNode = document.querySelector("#marketplace-cart-total");
+  const submitButton = document.querySelector("#marketplace-token-button");
+  const taxRate = Number(form.dataset.taxRate || "0.08");
+
+  if (!linesNode || !hiddenFieldsNode || !countNode || !subtotalNode || !taxNode || !totalNode || !submitButton) {
+    return;
+  }
+
+  const totals = () => {
+    let itemCount = 0;
+    let subtotalCents = 0;
+    cart.forEach((item) => {
+      itemCount += item.quantity;
+      subtotalCents += item.priceCents * item.quantity;
+    });
+    const taxCents = Math.round(subtotalCents * taxRate);
+    return { itemCount, subtotalCents, taxCents, totalCents: subtotalCents + taxCents };
+  };
+
+  const setButtonState = () => {
+    submitButton.disabled = cart.size === 0;
+  };
+
+  const renderHiddenFields = () => {
+    hiddenFieldsNode.textContent = "";
+    cart.forEach((item) => {
+      const productInput = document.createElement("input");
+      productInput.type = "hidden";
+      productInput.name = "product_id";
+      productInput.value = item.id;
+
+      const quantityInput = document.createElement("input");
+      quantityInput.type = "hidden";
+      quantityInput.name = "quantity";
+      quantityInput.value = String(item.quantity);
+
+      hiddenFieldsNode.append(productInput, quantityInput);
+    });
+  };
+
+  const renderCart = () => {
+    linesNode.textContent = "";
+    cart.forEach((item) => {
+      const row = document.createElement("article");
+      row.className = "marketplace-cart-line";
+
+      const copy = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = item.name;
+      const meta = document.createElement("span");
+      meta.textContent = `${item.sku} - ${centsToCurrency(item.priceCents)} each`;
+      copy.append(title, meta);
+
+      const controls = document.createElement("div");
+      controls.className = "quantity-stepper";
+
+      const decrement = document.createElement("button");
+      decrement.type = "button";
+      decrement.textContent = "-";
+      decrement.setAttribute("aria-label", `Remove one ${item.name}`);
+      decrement.addEventListener("click", () => {
+        item.quantity -= 1;
+        if (item.quantity <= 0) {
+          cart.delete(item.id);
+        }
+        renderCart();
+      });
+
+      const quantity = document.createElement("span");
+      quantity.textContent = String(item.quantity);
+
+      const increment = document.createElement("button");
+      increment.type = "button";
+      increment.textContent = "+";
+      increment.setAttribute("aria-label", `Add one ${item.name}`);
+      increment.disabled = item.quantity >= item.stock;
+      increment.addEventListener("click", () => {
+        if (item.quantity < item.stock) {
+          item.quantity += 1;
+          renderCart();
+        }
+      });
+
+      controls.append(decrement, quantity, increment);
+      row.append(copy, controls);
+      linesNode.append(row);
+    });
+
+    const currentTotals = totals();
+    countNode.textContent = String(currentTotals.itemCount);
+    subtotalNode.textContent = centsToCurrency(currentTotals.subtotalCents);
+    taxNode.textContent = centsToCurrency(currentTotals.taxCents);
+    totalNode.textContent = centsToCurrency(currentTotals.totalCents);
+    if (emptyNode) {
+      emptyNode.hidden = cart.size > 0;
+    }
+    renderHiddenFields();
+    setButtonState();
+  };
+
+  document.querySelectorAll(".marketplace-add-to-cart").forEach((button) => {
+    button.addEventListener("click", () => {
+      const id = button.dataset.productId;
+      const stock = Number(button.dataset.stock || 0);
+      const existing = cart.get(id);
+
+      if (existing) {
+        if (existing.quantity < existing.stock) {
+          existing.quantity += 1;
+        }
+        renderCart();
+        return;
+      }
+
+      if (stock <= 0) {
+        return;
+      }
+
+      cart.set(id, {
+        id,
+        name: button.dataset.name || "Product",
+        sku: button.dataset.sku || "",
+        priceCents: Number(button.dataset.priceCents || 0),
+        stock,
+        quantity: 1,
+      });
+      renderCart();
+    });
+  });
+
+  form.addEventListener("submit", (event) => {
+    renderHiddenFields();
+    if (cart.size === 0) {
+      event.preventDefault();
+    }
+  });
+
+  renderCart();
+}
+
+function registerMarketplaceShell() {
+  if (!("serviceWorker" in navigator)) {
+    return;
+  }
+
+  navigator.serviceWorker.register("/service-worker.js").catch(() => {
+    // The app remains usable without offline support.
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   setupLineBuilder({
     builderSelector: "#invoice-builder",
@@ -229,4 +410,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   setupTokenStatusPolling();
+  setupMarketplaceSearch();
+  setupMarketplaceCart();
+  registerMarketplaceShell();
 });

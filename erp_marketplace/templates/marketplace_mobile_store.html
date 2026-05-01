@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#13233b">
+    <title>{{ storefront.name }} | Neokart Marketplace</title>
+    <link rel="manifest" href="{{ url_for('manifest') }}">
+    <link rel="icon" href="{{ url_for('static', filename='neokart-icon.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body class="marketplace-app-body">
+    <main class="marketplace-app-shell">
+      <section class="marketplace-store-hero">
+        <div>
+          <p class="eyebrow">Storefront</p>
+          <h1>{{ storefront.name }}</h1>
+          <p class="hero-copy">{{ storefront.marketplace_tagline }}</p>
+          <div class="hero-badges">
+            <span class="pill success">{{ products|length }} live listings</span>
+            <span class="pill">{{ storefront.last_synced_at|datetime }}</span>
+          </div>
+        </div>
+        <div class="marketplace-card-actions stack-on-mobile">
+          <a class="button primary" href="{{ url_for('self_checkout', slug=storefront.slug) }}">Start self checkout</a>
+          <a class="button ghost" href="{{ url_for('storefront', slug=storefront.slug) }}">Full storefront</a>
+          <a class="button subtle" href="{{ url_for('marketplace_app') }}">All stores</a>
+        </div>
+      </section>
+
+      <section class="marketplace-toolbar panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Marketplace Menu</p>
+            <h2>Live catalog</h2>
+          </div>
+        </div>
+        <p class="helper-text">
+          This is the mobile marketplace view customers see before entering self-checkout or showing a payment token at the cashier counter.
+        </p>
+      </section>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for category, message in messages %}
+              <article class="flash {{ category }}">{{ message }}</article>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <section class="marketplace-product-grid">
+        {% for product in products %}
+          <article class="catalog-card marketplace-product-card">
+            <div
+              class="catalog-image"
+              {% if product.image_url %}
+                style="background-image: linear-gradient(160deg, rgba(11, 27, 46, 0.3), rgba(223, 108, 44, 0.14)), url('{{ product.image_url }}');"
+              {% endif %}
+            ></div>
+            <div class="catalog-copy">
+              <div class="catalog-topline">
+                <span class="pill">{{ product.category }}</span>
+                <span class="price-chip">{{ product.price_cents|money }}</span>
+              </div>
+              <h2>{{ product.name }}</h2>
+              <p>{{ product.description }}</p>
+              <div class="catalog-meta">
+                <span>SKU {{ product.sku }}</span>
+                <span>{{ product.stock_quantity }} in stock</span>
+              </div>
+              <button
+                class="button primary marketplace-add-to-cart"
+                type="button"
+                data-product-id="{{ product.id }}"
+                data-name="{{ product.name }}"
+                data-sku="{{ product.sku }}"
+                data-price-cents="{{ product.price_cents }}"
+                data-stock="{{ product.stock_quantity }}"
+              >
+                Add to cart
+              </button>
+            </div>
+          </article>
+        {% else %}
+          <article class="panel">
+            <h2>No live products yet.</h2>
+            <p>Return to the retailer ERP to publish inventory and sync the catalog.</p>
+          </article>
+        {% endfor %}
+      </section>
+
+      <form
+        class="marketplace-cart-panel"
+        id="marketplace-cart-form"
+        method="post"
+        action="{{ url_for('create_marketplace_app_token', slug=storefront.slug) }}"
+        data-tax-rate="{{ storefront.tax_rate }}"
+      >
+        <div class="marketplace-cart-header">
+          <div>
+            <p class="eyebrow">Marketplace Cart</p>
+            <h2>Your pickup token</h2>
+          </div>
+          <span class="pill success"><strong id="marketplace-cart-count">0</strong>&nbsp;items</span>
+        </div>
+
+        <div class="field-grid two marketplace-customer-fields">
+          <label>
+            <span>Name</span>
+            <input name="customer_name" placeholder="Marketplace Customer" value="Marketplace Customer">
+          </label>
+          <label>
+            <span>Phone (optional)</span>
+            <input name="customer_phone" placeholder="+1 555 000 0000">
+          </label>
+        </div>
+        <label>
+          <span>Pickup note (optional)</span>
+          <textarea name="notes" rows="2" placeholder="Example: pickup at front counter"></textarea>
+        </label>
+
+        <div class="marketplace-cart-lines" id="marketplace-cart-lines"></div>
+        <p class="helper-text" id="marketplace-cart-empty">Add products from the storefront to create a cashier payment token.</p>
+        <div id="marketplace-cart-hidden-fields"></div>
+
+        <div class="summary-list summary-inline">
+          <div><span>Subtotal</span><strong id="marketplace-cart-subtotal">$0.00</strong></div>
+          <div><span>Tax</span><strong id="marketplace-cart-tax">$0.00</strong></div>
+          <div class="summary-total"><span>Total due at cashier</span><strong id="marketplace-cart-total">$0.00</strong></div>
+        </div>
+
+        <button class="button primary" id="marketplace-token-button" type="submit" disabled>
+          Generate cashier token
+        </button>
+      </form>
+    </main>
+
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </body>
+</html>

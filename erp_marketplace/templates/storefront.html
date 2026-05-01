@@ -17,7 +17,11 @@
           <span class="pill">{{ storefront.last_synced_at|datetime }}</span>
         </div>
       </div>
-      <a class="button primary" href="{{ url_for('dashboard') }}">Back to ERP</a>
+      <div class="marketplace-card-actions stack-on-mobile">
+        <a class="button primary" href="{{ url_for('marketplace_app') }}">Open mobile app</a>
+        <a class="button ghost" href="{{ url_for('self_checkout', slug=storefront.slug) }}">Self checkout</a>
+        <a class="button subtle" href="{{ url_for('dashboard') }}">Back to ERP</a>
+      </div>
     </section>
 
     <section class="catalog-grid">
@@ -46,4 +50,3 @@
     </section>
   </body>
 </html>
-

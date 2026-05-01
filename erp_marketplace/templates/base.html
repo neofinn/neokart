@@ -20,6 +20,7 @@
           <a href="{{ url_for('customers') }}">Customers</a>
           <a href="{{ url_for('new_invoice') }}">Bills</a>
           <a href="{{ url_for('checkout_queue') }}">Cashier Queue</a>
+          <a href="{{ url_for('marketplace_app') }}">Marketplace App</a>
           {% if store %}
             <a href="{{ url_for('self_checkout', slug=store.slug) }}">Self Checkout</a>
             <a href="{{ url_for('storefront', slug=store.slug) }}">Marketplace</a>

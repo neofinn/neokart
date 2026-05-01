@@ -122,39 +122,132 @@ CREATE INDEX IF NOT EXISTS idx_checkout_status_created
 ON checkout_sessions (status, created_at);
 """
 
-SEED_PRODUCTS = [
+SEED_STORES = [
     {
-        "sku": "AR-1001",
-        "name": "Arabica Roast 1kg",
-        "description": "Single-origin coffee beans for cafes and premium retail shelves.",
-        "category": "Beverages",
-        "price_cents": 1899,
-        "stock_quantity": 42,
-        "reorder_level": 12,
-        "is_published": 1,
-        "image_url": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80",
+        "name": "Harbor Fresh Market",
+        "slug": slugify("Harbor Fresh Market"),
+        "marketplace_tagline": "Cloud retail ops with one-click marketplace publishing.",
+        "contact_email": "hello@harborfresh.example",
+        "tax_rate": 0.08,
+        "products": [
+            {
+                "sku": "AR-1001",
+                "name": "Arabica Roast 1kg",
+                "description": "Single-origin coffee beans for cafes and premium retail shelves.",
+                "category": "Beverages",
+                "price_cents": 1899,
+                "stock_quantity": 42,
+                "reorder_level": 12,
+                "is_published": 1,
+                "image_url": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80",
+            },
+            {
+                "sku": "FD-2201",
+                "name": "Fresh Dough Pizza Base",
+                "description": "Ready-to-bake pizza base for rapid dispatch orders.",
+                "category": "Bakery",
+                "price_cents": 499,
+                "stock_quantity": 60,
+                "reorder_level": 15,
+                "is_published": 1,
+                "image_url": "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=80",
+            },
+            {
+                "sku": "SN-4510",
+                "name": "Trail Mix Snack Cup",
+                "description": "Impulse-purchase snack cup suitable for checkout zones and delivery bundles.",
+                "category": "Snacks",
+                "price_cents": 349,
+                "stock_quantity": 18,
+                "reorder_level": 20,
+                "is_published": 1,
+                "image_url": "https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?auto=format&fit=crop&w=900&q=80",
+            },
+        ],
     },
     {
-        "sku": "FD-2201",
-        "name": "Fresh Dough Pizza Base",
-        "description": "Ready-to-bake pizza base for rapid dispatch orders.",
-        "category": "Bakery",
-        "price_cents": 499,
-        "stock_quantity": 60,
-        "reorder_level": 15,
-        "is_published": 1,
-        "image_url": "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=80",
+        "name": "Sunset Bites Kitchen",
+        "slug": slugify("Sunset Bites Kitchen"),
+        "marketplace_tagline": "Hot meals, prep bowls, and pantry add-ons ready for local pickup.",
+        "contact_email": "ops@sunsetbites.example",
+        "tax_rate": 0.0825,
+        "products": [
+            {
+                "sku": "SB-1001",
+                "name": "Chipotle Chicken Rice Bowl",
+                "description": "Protein bowl with charred corn salsa, lime rice, and house sauce.",
+                "category": "Prepared Meals",
+                "price_cents": 1399,
+                "stock_quantity": 26,
+                "reorder_level": 8,
+                "is_published": 1,
+                "image_url": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80",
+            },
+            {
+                "sku": "SB-2102",
+                "name": "Cold Brew Latte Pack",
+                "description": "Two-bottle cold brew pack for commuters and office drop-offs.",
+                "category": "Beverages",
+                "price_cents": 899,
+                "stock_quantity": 34,
+                "reorder_level": 10,
+                "is_published": 1,
+                "image_url": "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=900&q=80",
+            },
+            {
+                "sku": "SB-3204",
+                "name": "Roasted Veggie Flatbread",
+                "description": "Fast-moving evening item built for pickup and quick dine-in turnover.",
+                "category": "Bakery",
+                "price_cents": 1199,
+                "stock_quantity": 14,
+                "reorder_level": 6,
+                "is_published": 1,
+                "image_url": "https://images.unsplash.com/photo-1514326640560-7d063ef2aed5?auto=format&fit=crop&w=900&q=80",
+            },
+        ],
     },
     {
-        "sku": "SN-4510",
-        "name": "Trail Mix Snack Cup",
-        "description": "Impulse-purchase snack cup suitable for checkout zones and delivery bundles.",
-        "category": "Snacks",
-        "price_cents": 349,
-        "stock_quantity": 18,
-        "reorder_level": 20,
-        "is_published": 1,
-        "image_url": "https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?auto=format&fit=crop&w=900&q=80",
+        "name": "Green Basket Organics",
+        "slug": slugify("Green Basket Organics"),
+        "marketplace_tagline": "Fresh produce, pantry staples, and healthy bundles for daily ordering.",
+        "contact_email": "hello@greenbasket.example",
+        "tax_rate": 0.075,
+        "products": [
+            {
+                "sku": "GB-1100",
+                "name": "Farm Veggie Bundle",
+                "description": "Weekly produce pack with greens, tomatoes, carrots, and herbs.",
+                "category": "Produce",
+                "price_cents": 1599,
+                "stock_quantity": 20,
+                "reorder_level": 6,
+                "is_published": 1,
+                "image_url": "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=80",
+            },
+            {
+                "sku": "GB-2412",
+                "name": "Almond Butter Jar",
+                "description": "Organic almond butter sized for pantry refill and subscription-style reorder.",
+                "category": "Pantry",
+                "price_cents": 1099,
+                "stock_quantity": 28,
+                "reorder_level": 9,
+                "is_published": 1,
+                "image_url": "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=900&q=80",
+            },
+            {
+                "sku": "GB-3150",
+                "name": "Pressed Citrus Juice",
+                "description": "Cold-pressed breakfast juice with a strong attach rate to produce orders.",
+                "category": "Beverages",
+                "price_cents": 699,
+                "stock_quantity": 31,
+                "reorder_level": 10,
+                "is_published": 1,
+                "image_url": "https://images.unsplash.com/photo-1622597467836-f3285f2131b8?auto=format&fit=crop&w=900&q=80",
+            },
+        ],
     },
 ]
 
@@ -194,37 +287,49 @@ def init_db():
 
 def seed_data(db):
     now = utc_now()
-    db.execute(
-        """
-        INSERT INTO stores (name, slug, marketplace_tagline, contact_email, tax_rate, created_at)
-        SELECT ?, ?, ?, ?, ?, ?
-        WHERE NOT EXISTS (SELECT 1 FROM stores)
-        """,
-        (
-            "Harbor Fresh Market",
-            slugify("Harbor Fresh Market"),
-            "Cloud retail ops with one-click marketplace publishing.",
-            "hello@harborfresh.example",
-            0.08,
-            now,
-        ),
-    )
-    store = db.execute("SELECT id FROM stores LIMIT 1").fetchone()
-    store_id = store["id"]
+    for store in SEED_STORES:
+        db.execute(
+            """
+            INSERT INTO stores (name, slug, marketplace_tagline, contact_email, tax_rate, last_synced_at, created_at)
+            SELECT ?, ?, ?, ?, ?, ?, ?
+            WHERE NOT EXISTS (SELECT 1 FROM stores WHERE slug = ?)
+            """,
+            (
+                store["name"],
+                store["slug"],
+                store["marketplace_tagline"],
+                store["contact_email"],
+                store["tax_rate"],
+                now,
+                now,
+                store["slug"],
+            ),
+        )
 
-    product_count = db.execute("SELECT COUNT(*) AS count FROM products").fetchone()["count"]
-    if product_count == 0:
+        store_row = db.execute("SELECT id, last_synced_at FROM stores WHERE slug = ?", (store["slug"],)).fetchone()
+        db.execute(
+            "UPDATE stores SET last_synced_at = COALESCE(last_synced_at, ?) WHERE id = ?",
+            (now, store_row["id"]),
+        )
+
+        existing_products = db.execute(
+            "SELECT COUNT(*) AS count FROM products WHERE store_id = ?",
+            (store_row["id"],),
+        ).fetchone()["count"]
+        if existing_products > 0:
+            continue
+
         db.executemany(
             """
             INSERT INTO products (
                 store_id, sku, name, description, category, price_cents, stock_quantity,
-                reorder_level, is_published, published_at, image_url, created_at
+                reorder_level, is_published, published_at, last_synced_at, image_url, created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             [
                 (
-                    store_id,
+                    store_row["id"],
                     product["sku"],
                     product["name"],
                     product["description"],
@@ -234,14 +339,19 @@ def seed_data(db):
                     product["reorder_level"],
                     product["is_published"],
                     now if product["is_published"] else None,
+                    now if product["is_published"] else None,
                     product["image_url"],
                     now,
                 )
-                for product in SEED_PRODUCTS
+                for product in store["products"]
             ],
         )
 
-    customer_count = db.execute("SELECT COUNT(*) AS count FROM customers").fetchone()["count"]
+    primary_store = db.execute("SELECT id FROM stores ORDER BY id LIMIT 1").fetchone()
+    store_id = primary_store["id"]
+    customer_count = db.execute("SELECT COUNT(*) AS count FROM customers WHERE store_id = ?", (store_id,)).fetchone()[
+        "count"
+    ]
     if customer_count == 0:
         db.executemany(
             """

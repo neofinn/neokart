@@ -1,7 +1,8 @@
+import os
 from pathlib import Path
 from sqlite3 import IntegrityError
 
-from flask import Flask, abort, flash, jsonify, redirect, render_template, request, url_for
+from flask import Flask, abort, flash, jsonify, redirect, render_template, request, send_from_directory, url_for
 
 from .db import get_db, init_app, init_db
 from .services import (
@@ -12,6 +13,7 @@ from .services import (
     get_checkout_session,
     get_checkout_session_by_token,
     get_invoice,
+    list_marketplace_stores,
     get_store,
     get_store_by_slug,
     list_checkout_queue,
@@ -30,7 +32,10 @@ from .utils import format_currency, format_datetime, money_to_cents, qr_svg, saf
 
 
 def create_app(test_config=None):
-    app = Flask(__name__, instance_relative_config=True)
+    default_instance_path = Path(
+        os.environ.get("NEOKART_DATA_DIR", Path(__file__).resolve().parent.parent / "instance")
+    )
+    app = Flask(__name__, instance_path=str(default_instance_path))
     app.config.from_mapping(
         SECRET_KEY="retail-ops-dev",
         DATABASE=str(Path(app.instance_path) / "retail_erp.sqlite"),
@@ -346,6 +351,44 @@ def create_app(test_config=None):
         flash(f"{published_count} products were published to the marketplace storefront.", "success")
         return redirect(url_for("dashboard"))
 
+    @app.get("/marketplace-app")
+    def marketplace_app():
+        db = get_db()
+        storefronts = list_marketplace_stores(db)
+        return render_template("marketplace_mobile.html", storefronts=storefronts)
+
+    @app.get("/marketplace-app/<slug>")
+    def marketplace_mobile_storefront(slug: str):
+        db = get_db()
+        store = get_store_by_slug(db, slug)
+        if store is None:
+            abort(404)
+        products = published_products(db, slug)
+        return render_template("marketplace_mobile_store.html", storefront=store, products=products)
+
+    @app.post("/marketplace-app/<slug>/token")
+    def create_marketplace_app_token(slug: str):
+        db = get_db()
+        customer_name = request.form.get("customer_name", "").strip() or "Marketplace Customer"
+        customer_phone = request.form.get("customer_phone", "").strip()
+        notes = request.form.get("notes", "").strip()
+        line_items = parse_line_items(request.form)
+
+        try:
+            token_code, _session_id = create_checkout_session(
+                db,
+                slug=slug,
+                customer_name=customer_name,
+                customer_phone=customer_phone,
+                notes=notes,
+                line_items=line_items,
+            )
+        except InventoryError as error:
+            flash(str(error), "error")
+            return redirect(url_for("marketplace_mobile_storefront", slug=slug))
+
+        return redirect(url_for("self_checkout_token", token_code=token_code))
+
     @app.get("/marketplace/<slug>")
     def storefront(slug: str):
         db = get_db()
@@ -385,5 +428,19 @@ def create_app(test_config=None):
                 ],
             }
         )
+
+    @app.get("/api/marketplace/stores")
+    def marketplace_stores_api():
+        return jsonify({"stores": list_marketplace_stores(get_db())})
+
+    @app.get("/manifest.webmanifest")
+    def manifest():
+        return send_from_directory(app.static_folder, "manifest.webmanifest")
+
+    @app.get("/service-worker.js")
+    def service_worker():
+        response = send_from_directory(app.static_folder, "service-worker.js")
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
     return app

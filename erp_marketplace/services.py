@@ -1,10 +1,35 @@
 from sqlite3 import Row
+from typing import Optional
 
 from .utils import build_checkout_token, build_invoice_number, utc_now
 
 
 class InventoryError(ValueError):
     pass
+
+
+MARKETPLACE_META = {
+    "harbor-fresh-market": {
+        "tile_label": "Groceries in 18 min",
+        "featured_collection": "Pantry Restock",
+        "service_mode": "Pickup + Local delivery",
+    },
+    "sunset-bites-kitchen": {
+        "tile_label": "Hot food in 22 min",
+        "featured_collection": "Lunch Rush",
+        "service_mode": "Pickup ready meals",
+    },
+    "green-basket-organics": {
+        "tile_label": "Fresh baskets in 26 min",
+        "featured_collection": "Healthy Essentials",
+        "service_mode": "Produce + pantry",
+    },
+}
+
+
+def _primary_store_id(db) -> Optional[int]:
+    store = get_store(db)
+    return store["id"] if store else None
 
 
 def get_store(db) -> Row:
@@ -16,22 +41,64 @@ def get_store_by_slug(db, slug: str) -> Row:
 
 
 def dashboard_stats(db) -> dict:
+    store = get_store(db)
+    if store is None:
+        return {
+            "revenue_today": 0,
+            "product_count": 0,
+            "total_units": 0,
+            "published_count": 0,
+            "low_stock": 0,
+            "invoice_count": 0,
+            "queued_checkouts": 0,
+            "last_synced_at": None,
+        }
+
+    store_id = store["id"]
     revenue_today = db.execute(
-        "SELECT COALESCE(SUM(total_cents), 0) AS total FROM invoices WHERE date(created_at) = date('now')"
+        """
+        SELECT COALESCE(SUM(total_cents), 0) AS total
+        FROM invoices
+        WHERE store_id = ? AND date(created_at) = date('now')
+        """,
+        (store_id,),
     ).fetchone()["total"]
-    product_count = db.execute("SELECT COUNT(*) AS count FROM products").fetchone()["count"]
-    total_units = db.execute("SELECT COALESCE(SUM(stock_quantity), 0) AS count FROM products").fetchone()["count"]
+    product_count = db.execute(
+        "SELECT COUNT(*) AS count FROM products WHERE store_id = ?",
+        (store_id,),
+    ).fetchone()["count"]
+    total_units = db.execute(
+        "SELECT COALESCE(SUM(stock_quantity), 0) AS count FROM products WHERE store_id = ?",
+        (store_id,),
+    ).fetchone()["count"]
     published_count = db.execute(
-        "SELECT COUNT(*) AS count FROM products WHERE is_published = 1 AND status = 'active'"
+        """
+        SELECT COUNT(*) AS count
+        FROM products
+        WHERE store_id = ? AND is_published = 1 AND status = 'active'
+        """,
+        (store_id,),
     ).fetchone()["count"]
     low_stock = db.execute(
-        "SELECT COUNT(*) AS count FROM products WHERE stock_quantity <= reorder_level"
+        """
+        SELECT COUNT(*) AS count
+        FROM products
+        WHERE store_id = ? AND stock_quantity <= reorder_level
+        """,
+        (store_id,),
     ).fetchone()["count"]
-    invoice_count = db.execute("SELECT COUNT(*) AS count FROM invoices").fetchone()["count"]
+    invoice_count = db.execute(
+        "SELECT COUNT(*) AS count FROM invoices WHERE store_id = ?",
+        (store_id,),
+    ).fetchone()["count"]
     queued_checkouts = db.execute(
-        "SELECT COUNT(*) AS count FROM checkout_sessions WHERE status = 'queued'"
+        """
+        SELECT COUNT(*) AS count
+        FROM checkout_sessions
+        WHERE store_id = ? AND status = 'queued'
+        """,
+        (store_id,),
     ).fetchone()["count"]
-    store = get_store(db)
     return {
         "revenue_today": revenue_today,
         "product_count": product_count,
@@ -44,15 +111,18 @@ def dashboard_stats(db) -> dict:
     }
 
 
-def list_products(db):
+def list_products(db, store_id: Optional[int] = None):
+    store_id = store_id or _primary_store_id(db)
     return db.execute(
         """
         SELECT *
         FROM products
+        WHERE store_id = ?
         ORDER BY
             CASE WHEN stock_quantity <= reorder_level THEN 0 ELSE 1 END,
             name
-        """
+        """,
+        (store_id,),
     ).fetchall()
 
 
@@ -72,44 +142,50 @@ def list_public_products(db, slug: str):
     ).fetchall()
 
 
-def low_stock_products(db, limit: int = 8):
+def low_stock_products(db, limit: int = 8, store_id: Optional[int] = None):
+    store_id = store_id or _primary_store_id(db)
     return db.execute(
         """
         SELECT *
         FROM products
-        WHERE stock_quantity <= reorder_level
+        WHERE store_id = ? AND stock_quantity <= reorder_level
         ORDER BY stock_quantity ASC, name
         LIMIT ?
         """,
-        (limit,),
+        (store_id, limit),
     ).fetchall()
 
 
-def list_customers(db):
-    return db.execute("SELECT * FROM customers ORDER BY name").fetchall()
+def list_customers(db, store_id: Optional[int] = None):
+    store_id = store_id or _primary_store_id(db)
+    return db.execute("SELECT * FROM customers WHERE store_id = ? ORDER BY name", (store_id,)).fetchall()
 
 
-def list_recent_invoices(db, limit: int = 6):
+def list_recent_invoices(db, limit: int = 6, store_id: Optional[int] = None):
+    store_id = store_id or _primary_store_id(db)
     return db.execute(
         """
         SELECT invoices.*, customers.name AS customer_name
         FROM invoices
         LEFT JOIN customers ON customers.id = invoices.customer_id
+        WHERE invoices.store_id = ?
         ORDER BY invoices.created_at DESC, invoices.id DESC
         LIMIT ?
         """,
-        (limit,),
+        (store_id, limit),
     ).fetchall()
 
 
-def list_sync_runs(db, limit: int = 6):
+def list_sync_runs(db, limit: int = 6, store_id: Optional[int] = None):
+    store_id = store_id or _primary_store_id(db)
     return db.execute(
-        "SELECT * FROM sync_runs ORDER BY synced_at DESC, id DESC LIMIT ?",
-        (limit,),
+        "SELECT * FROM sync_runs WHERE store_id = ? ORDER BY synced_at DESC, id DESC LIMIT ?",
+        (store_id, limit),
     ).fetchall()
 
 
-def list_checkout_queue(db, limit: int = 30):
+def list_checkout_queue(db, limit: int = 30, store_id: Optional[int] = None):
+    store_id = store_id or _primary_store_id(db)
     return db.execute(
         """
         SELECT
@@ -119,16 +195,17 @@ def list_checkout_queue(db, limit: int = 30):
         FROM checkout_sessions
         LEFT JOIN checkout_session_items
             ON checkout_session_items.checkout_session_id = checkout_sessions.id
-        WHERE checkout_sessions.status = 'queued'
+        WHERE checkout_sessions.store_id = ? AND checkout_sessions.status = 'queued'
         GROUP BY checkout_sessions.id
         ORDER BY checkout_sessions.created_at ASC, checkout_sessions.id ASC
         LIMIT ?
         """,
-        (limit,),
+        (store_id, limit),
     ).fetchall()
 
 
-def list_recent_checkout_sessions(db, limit: int = 6):
+def list_recent_checkout_sessions(db, limit: int = 6, store_id: Optional[int] = None):
+    store_id = store_id or _primary_store_id(db)
     return db.execute(
         """
         SELECT
@@ -138,12 +215,70 @@ def list_recent_checkout_sessions(db, limit: int = 6):
         FROM checkout_sessions
         LEFT JOIN checkout_session_items
             ON checkout_session_items.checkout_session_id = checkout_sessions.id
+        WHERE checkout_sessions.store_id = ?
         GROUP BY checkout_sessions.id
         ORDER BY checkout_sessions.created_at DESC, checkout_sessions.id DESC
         LIMIT ?
         """,
-        (limit,),
+        (store_id, limit),
     ).fetchall()
+
+
+def list_marketplace_stores(db):
+    rows = db.execute(
+        """
+        SELECT
+            stores.*,
+            COUNT(products.id) AS live_product_count,
+            COALESCE(SUM(products.stock_quantity), 0) AS live_stock_units,
+            MIN(products.price_cents) AS price_floor_cents,
+            MAX(products.price_cents) AS price_ceiling_cents,
+            MAX(products.last_synced_at) AS catalog_updated_at,
+            (
+                SELECT image_url
+                FROM products featured
+                WHERE featured.store_id = stores.id
+                  AND featured.is_published = 1
+                  AND featured.status = 'active'
+                  AND featured.stock_quantity > 0
+                  AND featured.image_url != ''
+                ORDER BY featured.published_at DESC, featured.id DESC
+                LIMIT 1
+            ) AS hero_image_url
+        FROM stores
+        LEFT JOIN products
+            ON products.store_id = stores.id
+           AND products.is_published = 1
+           AND products.status = 'active'
+           AND products.stock_quantity > 0
+        GROUP BY stores.id
+        ORDER BY stores.name
+        """
+    ).fetchall()
+
+    storefronts = []
+    for row in rows:
+        meta = MARKETPLACE_META.get(row["slug"], {})
+        storefronts.append(
+            {
+                "id": row["id"],
+                "name": row["name"],
+                "slug": row["slug"],
+                "marketplace_tagline": row["marketplace_tagline"],
+                "contact_email": row["contact_email"],
+                "last_synced_at": row["last_synced_at"],
+                "catalog_updated_at": row["catalog_updated_at"],
+                "live_product_count": row["live_product_count"],
+                "live_stock_units": row["live_stock_units"],
+                "price_floor_cents": row["price_floor_cents"] or 0,
+                "price_ceiling_cents": row["price_ceiling_cents"] or 0,
+                "hero_image_url": row["hero_image_url"] or "",
+                "tile_label": meta.get("tile_label", "Live now"),
+                "featured_collection": meta.get("featured_collection", "Top picks"),
+                "service_mode": meta.get("service_mode", "Store pickup"),
+            }
+        )
+    return storefronts
 
 
 def published_products(db, slug: str):
@@ -159,7 +294,12 @@ def published_products(db, slug: str):
     ).fetchall()
 
 
-def _prepare_line_items(db, line_items: list, require_published: bool = False):
+def _prepare_line_items(
+    db,
+    line_items: list,
+    require_published: bool = False,
+    require_store_id: Optional[int] = None,
+):
     if not line_items:
         raise InventoryError("Add at least one item to continue.")
 
@@ -178,6 +318,9 @@ def _prepare_line_items(db, line_items: list, require_published: bool = False):
         quantity = item["quantity"]
         if quantity <= 0:
             raise InventoryError("Item quantity must be at least 1.")
+
+        if require_store_id is not None and product["store_id"] != require_store_id:
+            raise InventoryError(f"{product['name']} belongs to another storefront.")
 
         if require_published and (product["is_published"] != 1 or product["status"] != "active"):
             raise InventoryError(f"{product['name']} is not available for self-checkout.")
@@ -201,8 +344,17 @@ def _prepare_line_items(db, line_items: list, require_published: bool = False):
     return prepared_lines, subtotal_cents
 
 
-def create_invoice(db, customer_id, payment_method: str, notes: str, line_items: list, tax_rate: float) -> int:
-    prepared_lines, subtotal_cents = _prepare_line_items(db, line_items)
+def create_invoice(
+    db,
+    customer_id,
+    payment_method: str,
+    notes: str,
+    line_items: list,
+    tax_rate: float,
+    store_id: Optional[int] = None,
+) -> int:
+    store_id = store_id or _primary_store_id(db)
+    prepared_lines, subtotal_cents = _prepare_line_items(db, line_items, require_store_id=store_id)
 
     tax_cents = int(round(subtotal_cents * tax_rate))
     total_cents = subtotal_cents + tax_cents
@@ -210,7 +362,7 @@ def create_invoice(db, customer_id, payment_method: str, notes: str, line_items:
         db.execute("SELECT COUNT(*) AS count FROM invoices").fetchone()["count"] + 1
     )
     now = utc_now()
-    store = get_store(db)
+    store = db.execute("SELECT * FROM stores WHERE id = ?", (store_id,)).fetchone()
 
     with db:
         invoice_id = db.execute(
@@ -267,7 +419,12 @@ def create_checkout_session(db, slug: str, customer_name: str, customer_phone: s
     if store is None:
         raise InventoryError("Storefront is unavailable.")
 
-    prepared_lines, subtotal_cents = _prepare_line_items(db, line_items, require_published=True)
+    prepared_lines, subtotal_cents = _prepare_line_items(
+        db,
+        line_items,
+        require_published=True,
+        require_store_id=store["id"],
+    )
     tax_cents = int(round(subtotal_cents * store["tax_rate"]))
     total_cents = subtotal_cents + tax_cents
     next_sequence = db.execute("SELECT COALESCE(MAX(id), 0) + 1 AS seq FROM checkout_sessions").fetchone()["seq"]
@@ -376,6 +533,7 @@ def redeem_checkout_session(db, token_code: str, payment_method: str, cashier_no
         notes=notes,
         line_items=line_items,
         tax_rate=session["tax_rate"],
+        store_id=session["store_id"],
     )
 
     now = utc_now()
@@ -423,13 +581,19 @@ def get_invoice(db, invoice_id: int):
     return invoice, items
 
 
-def sync_marketplace(db) -> int:
-    store = get_store(db)
+def sync_marketplace(db, store_id: Optional[int] = None) -> int:
+    store_id = store_id or _primary_store_id(db)
+    store = db.execute("SELECT * FROM stores WHERE id = ?", (store_id,)).fetchone()
     if store is None:
         raise InventoryError("Store is not configured.")
 
     published_count = db.execute(
-        "SELECT COUNT(*) AS count FROM products WHERE is_published = 1 AND status = 'active'"
+        """
+        SELECT COUNT(*) AS count
+        FROM products
+        WHERE store_id = ? AND is_published = 1 AND status = 'active'
+        """,
+        (store["id"],),
     ).fetchone()["count"]
     now = utc_now()
 
