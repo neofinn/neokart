@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Customers | Retail ERP{% endblock %}
+
+{% block content %}
+  <section class="split-layout">
+    <article class="panel form-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Customer Master</p>
+          <h1>Add Customer</h1>
+        </div>
+      </div>
+      <form class="stacked-form" method="post">
+        <label>
+          <span>Name</span>
+          <input name="name" placeholder="Acme Corp" required>
+        </label>
+        <div class="field-grid two">
+          <label>
+            <span>Phone</span>
+            <input name="phone" placeholder="+1 555 000 0000">
+          </label>
+          <label>
+            <span>Email</span>
+            <input name="email" type="email" placeholder="buyer@example.com">
+          </label>
+        </div>
+        <label>
+          <span>Address</span>
+          <textarea name="address" rows="3" placeholder="Billing or delivery notes"></textarea>
+        </label>
+        <button class="button primary" type="submit">Save customer</button>
+      </form>
+    </article>
+
+    <article class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Accounts</p>
+          <h2>Customer Directory</h2>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Contact</th>
+              <th>Address</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for customer in customers %}
+              <tr>
+                <td>{{ customer.name }}</td>
+                <td>{{ customer.phone or 'No phone' }}<br>{{ customer.email or 'No email' }}</td>
+                <td>{{ customer.address or 'No address captured' }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="3" class="empty-state">No customers saved yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+{% endblock %}
+

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#13233b">
+    <title>Neokart Marketplace</title>
+    <link rel="manifest" href="{{ url_for('manifest') }}">
+    <link rel="icon" href="{{ url_for('static', filename='neokart-icon.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body class="marketplace-app-body">
+    <main class="marketplace-app-shell">
+      <section class="marketplace-app-hero">
+        <div>
+          <p class="eyebrow">Neokart Mobile Marketplace</p>
+          <h1>Browse local storefronts from one app-like hub.</h1>
+          <p class="hero-copy">
+            Customers can open a store, review live inventory, and jump into self-checkout with the same cloud catalog powering the ERP.
+          </p>
+        </div>
+        <div class="marketplace-app-summary">
+          <span class="pill success">{{ storefronts|length }} live stores</span>
+          <span class="pill">Mobile-first MVP</span>
+          <a class="button primary" href="{{ url_for('dashboard') }}">Retailer ERP</a>
+        </div>
+      </section>
+
+      <section class="marketplace-toolbar panel">
+        <label class="search-field">
+          <span>Search storefronts</span>
+          <input
+            id="marketplace-store-search"
+            type="search"
+            placeholder="Search by name, collection, or service mode"
+            autocomplete="off"
+          >
+        </label>
+        <p class="helper-text">
+          Installable web app shell with live store cards, direct self-checkout links, and a storefront API.
+        </p>
+      </section>
+
+      <section class="marketplace-store-grid" id="marketplace-store-grid">
+        {% for storefront in storefronts %}
+          <article
+            class="storefront-discovery-card"
+            data-search="{{ storefront.name }} {{ storefront.featured_collection }} {{ storefront.service_mode }} {{ storefront.marketplace_tagline }}"
+          >
+            <a class="storefront-discovery-hero" href="{{ url_for('marketplace_mobile_storefront', slug=storefront.slug) }}">
+              <div
+                class="storefront-discovery-image"
+                {% if storefront.hero_image_url %}
+                  style="background-image: linear-gradient(160deg, rgba(11, 27, 46, 0.45), rgba(223, 108, 44, 0.16)), url('{{ storefront.hero_image_url }}');"
+                {% endif %}
+              ></div>
+            </a>
+            <div class="storefront-discovery-copy">
+              <div class="catalog-topline">
+                <span class="pill success">{{ storefront.tile_label }}</span>
+                <span class="price-chip">
+                  {% if storefront.price_floor_cents %}
+                    from {{ storefront.price_floor_cents|money }}
+                  {% else %}
+                    Live soon
+                  {% endif %}
+                </span>
+              </div>
+              <h2>{{ storefront.name }}</h2>
+              <p>{{ storefront.marketplace_tagline }}</p>
+              <div class="marketplace-chip-row">
+                <span class="pill">{{ storefront.featured_collection }}</span>
+                <span class="pill">{{ storefront.service_mode }}</span>
+              </div>
+              <div class="catalog-meta">
+                <span>{{ storefront.live_product_count }} live products</span>
+                <span>{{ storefront.live_stock_units }} units available</span>
+              </div>
+              <div class="marketplace-card-actions">
+                <a class="button primary" href="{{ url_for('marketplace_mobile_storefront', slug=storefront.slug) }}">Open store</a>
+                <a class="button ghost" href="{{ url_for('self_checkout', slug=storefront.slug) }}">Self checkout</a>
+              </div>
+            </div>
+          </article>
+        {% else %}
+          <article class="panel">
+            <h2>No storefronts are live yet.</h2>
+            <p>Publish products from the ERP and run a marketplace sync to populate the app.</p>
+          </article>
+        {% endfor %}
+      </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </body>
+</html>

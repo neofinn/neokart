@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}{{ invoice.invoice_number }} | Retail ERP{% endblock %}
+
+{% block content %}
+  <section class="panel invoice-sheet">
+    <div class="invoice-topline">
+      <div>
+        <p class="eyebrow">Customer Bill</p>
+        <h1>{{ invoice.invoice_number }}</h1>
+        <p class="helper-text">{{ invoice.created_at|datetime }} · {{ invoice.payment_method|upper }}</p>
+      </div>
+      <div class="invoice-actions">
+        <button class="button primary" type="button" onclick="window.print()">Print bill</button>
+        <a class="button ghost" href="{{ url_for('new_invoice') }}">Create another</a>
+      </div>
+    </div>
+
+    <div class="invoice-meta">
+      <article>
+        <h2>Customer</h2>
+        <p>{{ invoice.customer_name or 'Walk-in Customer' }}</p>
+        <p>{{ invoice.customer_phone or 'No phone' }}</p>
+        <p>{{ invoice.customer_email or 'No email' }}</p>
+        <p>{{ invoice.customer_address or 'No address' }}</p>
+      </article>
+      <article>
+        <h2>Store</h2>
+        <p>{{ store.name }}</p>
+        <p>{{ store.contact_email }}</p>
+      </article>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>Description</th>
+            <th>Qty</th>
+            <th>Unit Price</th>
+            <th>Line Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>{{ item.sku }}</td>
+              <td>{{ item.description }}</td>
+              <td>{{ item.quantity }}</td>
+              <td>{{ item.unit_price_cents|money }}</td>
+              <td>{{ item.line_total_cents|money }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="invoice-total-box">
+      <div><span>Subtotal</span><strong>{{ invoice.subtotal_cents|money }}</strong></div>
+      <div><span>Tax</span><strong>{{ invoice.tax_cents|money }}</strong></div>
+      <div class="summary-total"><span>Total</span><strong>{{ invoice.total_cents|money }}</strong></div>
+    </div>
+
+    {% if invoice.notes %}
+      <div class="invoice-notes">
+        <h2>Notes</h2>
+        <p>{{ invoice.notes }}</p>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}
+

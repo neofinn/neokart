@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ session.token_code }} | Payment Token</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body class="storefront-body">
+    <section class="storefront-hero">
+      <div class="storefront-copy">
+        <p class="eyebrow">Payment Token</p>
+        <h1>{{ session.token_code }}</h1>
+        <p class="hero-copy">Show this QR code to cashier for payment. Your order remains in queue until cashier confirms payment.</p>
+        <div class="hero-badges">
+          <span id="token-status-badge" class="pill {% if session.status == 'paid' %}success{% endif %}" data-status="{{ session.status }}">{{ session.status|upper }}</span>
+          <span class="pill">{{ session.total_cents|money }}</span>
+        </div>
+      </div>
+      <a class="button ghost" href="{{ url_for('self_checkout', slug=session.slug) }}">Back to Cart</a>
+    </section>
+
+    <section class="split-layout token-layout" id="token-live-panel" data-token="{{ session.token_code }}">
+      <article class="panel qr-ticket">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Cashier Scan</p>
+            <h2>Scan This QR</h2>
+          </div>
+        </div>
+        <div class="token-qr-wrap">
+          {{ token_qr_svg|safe }}
+        </div>
+        <p class="helper-text">If scanner does not open automatically, cashier can type token: <strong>{{ session.token_code }}</strong></p>
+        <p class="helper-text">Cashier link: <a href="{{ cashier_scan_url }}">{{ cashier_scan_url }}</a></p>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Order Summary</p>
+            <h2>{{ session.customer_name }}</h2>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Item</th>
+                <th>Qty</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+                <tr>
+                  <td>{{ item.sku }}</td>
+                  <td>{{ item.description }}</td>
+                  <td>{{ item.quantity }}</td>
+                  <td>{{ item.line_total_cents|money }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="invoice-total-box">
+          <div><span>Subtotal</span><strong>{{ session.subtotal_cents|money }}</strong></div>
+          <div><span>Tax</span><strong>{{ session.tax_cents|money }}</strong></div>
+          <div class="summary-total"><span>Total</span><strong>{{ session.total_cents|money }}</strong></div>
+        </div>
+
+        <p class="helper-text" id="token-live-message">
+          {% if session.status == 'paid' %}
+            Payment completed. Thank you.
+          {% else %}
+            Waiting for cashier payment confirmation.
+          {% endif %}
+        </p>
+      </article>
+    </section>
+
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </body>
+</html>
