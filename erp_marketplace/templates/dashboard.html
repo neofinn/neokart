@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Retail ERP{% endblock %}
+
+{% block content %}
+  <section class="hero-panel">
+    <div>
+      <p class="eyebrow">Retail Operating Console</p>
+      <h1>Inventory, billing, and QR checkout in one workflow.</h1>
+      <p class="hero-copy">
+        Retailers can track stock, generate bills, launch customer self-checkout from a QR code,
+        and clear payment tokens from the cashier queue.
+      </p>
+      {% if entry_url %}
+        <a class="button ghost" href="{{ entry_url }}" target="_blank" rel="noopener">Open Customer Web App</a>
+      {% endif %}
+    </div>
+    {% if store %}
+      <div class="sync-card">
+        <p class="sync-label">Marketplace sync</p>
+        <p class="sync-time">{{ stats.last_synced_at|datetime }}</p>
+        <form method="post" action="{{ url_for('sync_catalog') }}">
+          <button class="button primary" type="submit">Push Live Inventory</button>
+        </form>
+        <p class="helper-text">Published SKUs appear instantly on storefront and API feed.</p>
+        {% if entry_qr_svg %}
+          <div class="mini-qr">{{ entry_qr_svg|safe }}</div>
+          <p class="helper-text">Print this QR at store entrance for walk-in self-checkout.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="stat-grid">
+    <article class="stat-card">
+      <p>Total SKUs</p>
+      <strong>{{ stats.product_count }}</strong>
+      <span>{{ stats.total_units }} units on hand</span>
+    </article>
+    <article class="stat-card">
+      <p>Published Online</p>
+      <strong>{{ stats.published_count }}</strong>
+      <span>Ready for marketplace feed</span>
+    </article>
+    <article class="stat-card">
+      <p>Low Stock Alerts</p>
+      <strong>{{ stats.low_stock }}</strong>
+      <span>Below reorder point</span>
+    </article>
+    <article class="stat-card">
+      <p>Cashier Queue</p>
+      <strong>{{ stats.queued_checkouts }}</strong>
+      <span>Pending self-checkout tokens</span>
+    </article>
+    <article class="stat-card">
+      <p>Revenue Today</p>
+      <strong>{{ stats.revenue_today|money }}</strong>
+      <span>{{ stats.invoice_count }} bills issued overall</span>
+    </article>
+  </section>
+
+  <section class="content-grid">
+    <article class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Watchlist</p>
+          <h2>Low Stock Items</h2>
+        </div>
+        <a class="link-button" href="{{ url_for('products') }}">Open inventory</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Product</th>
+              <th>In Stock</th>
+              <th>Reorder At</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for product in low_stock %}
+              <tr>
+                <td>{{ product.sku }}</td>
+                <td>{{ product.name }}</td>
+                <td>{{ product.stock_quantity }}</td>
+                <td>{{ product.reorder_level }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="4" class="empty-state">All products are above reorder level.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Billing</p>
+          <h2>Recent Bills</h2>
+        </div>
+        <a class="link-button" href="{{ url_for('new_invoice') }}">Generate bill</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice</th>
+              <th>Customer</th>
+              <th>Total</th>
+              <th>When</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for invoice in recent_invoices %}
+              <tr>
+                <td><a href="{{ url_for('invoice_detail', invoice_id=invoice.id) }}">{{ invoice.invoice_number }}</a></td>
+                <td>{{ invoice.customer_name or 'Walk-in Customer' }}</td>
+                <td>{{ invoice.total_cents|money }}</td>
+                <td>{{ invoice.created_at|datetime }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="4" class="empty-state">No bills yet. Create the first invoice.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section class="content-grid">
+    <article class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Cashier</p>
+          <h2>Pending Checkout Queue</h2>
+        </div>
+        <a class="link-button" href="{{ url_for('checkout_queue') }}">Open cashier queue</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th>Customer</th>
+              <th>Total</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for session in checkout_queue %}
+              <tr>
+                <td><a href="{{ url_for('checkout_queue', token=session.token_code) }}">{{ session.token_code }}</a></td>
+                <td>{{ session.customer_name }}</td>
+                <td>{{ session.total_cents|money }}</td>
+                <td>{{ session.created_at|datetime }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="4" class="empty-state">No pending checkout tokens.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Publishing Log</p>
+          <h2>Marketplace Sync History</h2>
+        </div>
+        {% if store %}
+          <a class="link-button" href="{{ url_for('storefront', slug=store.slug) }}">View storefront</a>
+        {% endif %}
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Synced</th>
+              <th>Published Items</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for run in sync_runs %}
+              <tr>
+                <td>{{ run.synced_at|datetime }}</td>
+                <td>{{ run.published_count }}</td>
+                <td>{{ run.notes }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="3" class="empty-state">No sync has been run yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+{% endblock %}

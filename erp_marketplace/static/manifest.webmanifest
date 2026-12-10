@@ -1,0 +1,17 @@
+{
+  "name": "Neokart Marketplace",
+  "short_name": "Neokart",
+  "description": "Mobile-first marketplace for browsing storefronts, opening live catalogs, and jumping into self-checkout.",
+  "start_url": "/marketplace-app",
+  "display": "standalone",
+  "background_color": "#071427",
+  "theme_color": "#13233b",
+  "icons": [
+    {
+      "src": "/static/neokart-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

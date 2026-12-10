@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ storefront.name }} Marketplace</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body class="storefront-body">
+    <section class="storefront-hero">
+      <div class="storefront-copy">
+        <p class="eyebrow">Marketplace Storefront</p>
+        <h1>{{ storefront.name }}</h1>
+        <p class="hero-copy">{{ storefront.marketplace_tagline }}</p>
+        <div class="hero-badges">
+          <span class="pill success">{{ products|length }} live listings</span>
+          <span class="pill">{{ storefront.last_synced_at|datetime }}</span>
+        </div>
+      </div>
+      <div class="marketplace-card-actions stack-on-mobile">
+        <a class="button primary" href="{{ url_for('marketplace_app') }}">Open mobile app</a>
+        <a class="button ghost" href="{{ url_for('self_checkout', slug=storefront.slug) }}">Self checkout</a>
+        <a class="button subtle" href="{{ url_for('dashboard') }}">Back to ERP</a>
+      </div>
+    </section>
+
+    <section class="catalog-grid">
+      {% for product in products %}
+        <article class="catalog-card">
+          <div class="catalog-image" {% if product.image_url %}style="background-image: linear-gradient(140deg, rgba(8,24,46,0.32), rgba(223,108,44,0.14)), url('{{ product.image_url }}');"{% endif %}></div>
+          <div class="catalog-copy">
+            <div class="catalog-topline">
+              <span class="pill">{{ product.category }}</span>
+              <span class="price-chip">{{ product.price_cents|money }}</span>
+            </div>
+            <h2>{{ product.name }}</h2>
+            <p>{{ product.description }}</p>
+            <div class="catalog-meta">
+              <span>SKU {{ product.sku }}</span>
+              <span>{{ product.stock_quantity }} in stock</span>
+            </div>
+          </div>
+        </article>
+      {% else %}
+        <article class="panel">
+          <h2>No products are published yet.</h2>
+          <p>Return to the ERP inventory page and publish SKUs, then run a marketplace sync.</p>
+        </article>
+      {% endfor %}
+    </section>
+  </body>
+</html>

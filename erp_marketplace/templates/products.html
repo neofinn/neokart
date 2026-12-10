@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory | Retail ERP{% endblock %}
+
+{% block content %}
+  <section class="split-layout">
+    <article class="panel form-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Inventory Intake</p>
+          <h1>Add a Product</h1>
+        </div>
+      </div>
+      <form class="stacked-form" method="post">
+        <div class="field-grid two">
+          <label>
+            <span>SKU</span>
+            <input name="sku" placeholder="FD-1100" required>
+          </label>
+          <label>
+            <span>Category</span>
+            <input name="category" placeholder="Bakery">
+          </label>
+        </div>
+        <label>
+          <span>Product name</span>
+          <input name="name" placeholder="Fresh Sandwich Combo" required>
+        </label>
+        <label>
+          <span>Description</span>
+          <textarea name="description" rows="3" placeholder="Short item description for ERP and storefront"></textarea>
+        </label>
+        <div class="field-grid three">
+          <label>
+            <span>Price</span>
+            <input name="price" type="number" step="0.01" min="0" placeholder="12.99" required>
+          </label>
+          <label>
+            <span>Opening stock</span>
+            <input name="stock_quantity" type="number" min="0" value="0">
+          </label>
+          <label>
+            <span>Reorder level</span>
+            <input name="reorder_level" type="number" min="0" value="5">
+          </label>
+        </div>
+        <label>
+          <span>Image URL</span>
+          <input name="image_url" type="url" placeholder="https://...">
+        </label>
+        <label class="checkbox-row">
+          <input name="is_published" type="checkbox">
+          <span>Publish this product to the marketplace when synced</span>
+        </label>
+        <button class="button primary" type="submit">Save product</button>
+      </form>
+    </article>
+
+    <article class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Live Stock Register</p>
+          <h2>Inventory Overview</h2>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Product</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Online</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for product in products %}
+              <tr class="{% if product.stock_quantity <= product.reorder_level %}attention-row{% endif %}">
+                <td>{{ product.sku }}</td>
+                <td>
+                  <strong>{{ product.name }}</strong>
+                  <div class="table-subcopy">{{ product.category }} · reorder at {{ product.reorder_level }}</div>
+                </td>
+                <td>{{ product.price_cents|money }}</td>
+                <td>{{ product.stock_quantity }}</td>
+                <td>
+                  {% if product.is_published %}
+                    <span class="pill success">Published</span>
+                  {% else %}
+                    <span class="pill muted">Private</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="inline-actions">
+                    <form method="post" action="{{ url_for('adjust_product_stock', product_id=product.id) }}">
+                      <input name="delta" type="number" value="5" aria-label="Stock adjustment">
+                      <button class="button ghost" type="submit">Adjust</button>
+                    </form>
+                    <form method="post" action="{{ url_for('toggle_product_publish', product_id=product.id) }}">
+                      <input name="publish" type="hidden" value="{{ 0 if product.is_published else 1 }}">
+                      <button class="button ghost" type="submit">
+                        {{ 'Unpublish' if product.is_published else 'Publish' }}
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="6" class="empty-state">No products yet. Add your first SKU from the form.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+{% endblock %}
+
